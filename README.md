@@ -6,7 +6,15 @@
 (VID 1189 / PID 8890, протокол Legacy). Протокол обміну портовано з
 [rOzzy1987/MacroPad](https://github.com/rOzzy1987/MacroPad) (GPL-3.0).
 
-## Запуск
+![Прошивка](docs/screenshots/01-proshyvka.png)
+
+## Завантаження
+
+Готовий **`MacroPad.exe`** — у розділі
+[Releases](https://github.com/dima101097/MacroPad/releases). Python не
+потрібен; профілі зберігаються в папці `profiles` поруч з exe.
+
+## Запуск із коду
 
 Подвійний клік по **`run.bat`** — сам встановить залежності та запустить
 програму. Або вручну:
@@ -22,6 +30,12 @@ py -3 -m macropad_app
 
 **`build.bat`** збирає самодостатній **`dist\MacroPad.exe`** (PyInstaller,
 один файл). Профілі лежать у папці `profiles` поруч з exe.
+
+Тести протоколу (байти, що пишуться в пад):
+
+```
+py -3 -m unittest discover tests
+```
 
 ## Інтерфейс
 
@@ -49,6 +63,19 @@ py -3 -m macropad_app
   і розташування сповіщень на екрані; поведінка при підключенні пада;
   перевірка оновлень і посилання.
 
+## Скріншоти
+
+| | |
+|---|---|
+| ![Редактор дії](docs/screenshots/02-redaktor-dii.png) | ![Профілі й готові набори](docs/screenshots/03-profili-proshyvky.png) |
+| Редактор дії: макрос до 5 кроків | Профілі прошивки й готові набори |
+| ![Фоновий режим](docs/screenshots/04-fonovyi-rezhym.png) | ![Дія у фоновому режимі](docs/screenshots/05-fon-redaktor.png) |
+| Фоновий режим: профілі та вільні коди | Дія, вільний код, подвійне натискання |
+| ![Профілі фонового режиму](docs/screenshots/06-fon-profili.png) | ![Автопрошивка](docs/screenshots/07-avtoproshyvka.png) |
+| Профілі, прив'язка до програми, перемикання | Автопрошивка: правила «програма → профіль» |
+| ![Налаштування](docs/screenshots/08-nalashtuvannia.png) | ![Світла тема](docs/screenshots/09-svitla-tema.png) |
+| Налаштування сповіщень | Світла тема |
+
 Пам'ять пада **не читається** — програма показує те, що ви записали
 (стан зберігається у `profiles/`).
 
@@ -62,3 +89,5 @@ py -3 -m macropad_app
 - `macropad_app/ui_kit.py` — тема, віджети, плаваючі вікна, малюнок пада, OSD
 - `macropad_app/panels.py` — редактор дії, профілі, налаштування
 - `macropad_app/app.py` — головне вікно та логіка режимів
+- `tests/test_pad.py` — зафіксовані байти протоколу
+- `docs/screenshots/` — скріншоти для README

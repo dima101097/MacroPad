@@ -27,3 +27,7 @@ macropad.log
 Thumbs.db
 desktop.ini
 Desktop.ini
+
+# --- Claude Code та тимчасове ---
+.claude/settings.local.json
+*.tmp
