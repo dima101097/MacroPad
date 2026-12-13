@@ -112,7 +112,13 @@ class MainWindow(QMainWindow):
         self.pad_hw.clicked.connect(lambda a: self.open_editor("hw", a))
         self.seg_led = Segmented(list(enumerate(pad.LED_MODES)))
         self.seg_led.changed.connect(self._led_changed)
+        self.row_hw = SwitchRow("Режим прошивки", "", True, self._hw_toggled)
+        self.row_hw.title.setObjectName("h2")
+        hw_card = QFrame()
+        hw_card.setObjectName("card")
+        hw_card.setLayout(hbox(self.row_hw, margins=(16, 8, 16, 8)))
         page_hw = _page(
+            hw_card,
             hbox(vbox(label("ПРОФІЛЬ ПРОШИВКИ", "caps"), self.lbl_hw_name,
                       spacing=0), None,
                  button("Профілі й набори", None, self.open_hw_profiles,
@@ -277,7 +283,16 @@ class MainWindow(QMainWindow):
         self._build_auto_lists()
 
         # індикатори режимів
-        for m, on in (("bg", cfg.enabled), ("auto", fm["enabled"])):
+        hw_on = not (cfg.enabled or fm["enabled"])
+        self.row_hw.set(hw_on)
+        other = ("«Фоновий режим»" if cfg.enabled else "«Автопрошивка»")
+        self.row_hw.hint.setText(
+            "Активний — пад працює з власної пам’яті, програма не потрібна"
+            if hw_on else f"Неактивний — зараз працює {other}. Увімкніть, "
+            "щоб повернутись до прошивки")
+        self.row_hw.hint.show()
+        for m, on in (("hw", hw_on), ("bg", cfg.enabled),
+                      ("auto", fm["enabled"])):
             self.seg_mode.buttons[m].setIcon(dot_icon(C["ok"]) if on else
                                              dot_icon("#00000000"))
         self._update_device_btn()
@@ -583,6 +598,26 @@ class MainWindow(QMainWindow):
             return store.HwProfile(self.cfg.hw_name)
 
     # ================================================== фоновий режим ==
+
+    def _hw_toggled(self, on):
+        """Режим прошивки = вимкнені фоновий режим і автопрошивка."""
+        if not on:
+            self.row_hw.set(True)
+            self.toast("Щоб вимкнути, увімкніть фоновий режим або "
+                       "автопрошивку")
+            return
+        cfg = self.cfg
+        was = "фоновий режим" if cfg.enabled else "автопрошивку"
+        cfg.enabled = False
+        cfg.flash_mode["enabled"] = False
+        self._update_listener()
+        self.cfg_changed()
+        if QMessageBox.question(
+                self, "Режим прошивки",
+                f"Вимкнено {was}. Зараз у паді записано інше (вільні коди або "
+                "профіль іншої програми).\nЗаписати поточний профіль «"
+                f"{self.hw.name or 'Без назви'}» у пад?") == QMessageBox.Yes:
+            self.write_all()
 
     def _bg_toggled(self, on):
         self.cfg.enabled = on
