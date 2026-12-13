@@ -26,6 +26,7 @@ def main():
     server = QLocalServer()
     server.listen(INSTANCE_KEY)
     w = MainWindow()
+    w.server = server
 
     def _second():
         conn = server.nextPendingConnection()

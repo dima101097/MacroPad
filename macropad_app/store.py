@@ -6,7 +6,7 @@ import copy
 import json
 import os
 
-from . import pad
+from . import i18n, pad
 from .keys import mods_text, step_text
 from .system import profiles_dir
 
@@ -159,6 +159,7 @@ class Config:
         self.flash_mode = {"enabled": False, "general": "", "notify": True,
                            "rules": []}
         self.hw_name = ""                    # назва поточного профілю прошивки
+        self.lang = i18n.system_lang()       # мова інтерфейсу: uk | en
         self.ensure_codes()
 
     # ---- профілі
@@ -229,6 +230,7 @@ class Config:
                 "close_to_tray": self.close_to_tray,
                 "flash_led": {"mode": self.flash_led, "color": "random"},
                 "flash_mode": self.flash_mode, "hw_name": self.hw_name,
+                "lang": self.lang,
             })
         except OSError:
             pass
@@ -264,5 +266,6 @@ class Config:
                         "rules": [r for r in fm.get("rules") or []
                                   if isinstance(r, dict)]}
         c.hw_name = d.get("hw_name", "")
+        c.lang = d.get("lang") or c.lang
         c.ensure_codes()
         return c

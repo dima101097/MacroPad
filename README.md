@@ -1,101 +1,105 @@
-# МакроПад — конфігуратор (версія 1.1)
+# MacroPad — configurator (version 1.1)
 
-Репозиторій: https://github.com/dima101097/MacroPad · нові версії — у розділі [Releases](https://github.com/dima101097/MacroPad/releases)
+[Українська](README.uk.md) · **English**
 
-Програма для налаштування макропада **«3 кнопки + енкодер»**
-(VID 1189 / PID 8890, протокол Legacy). Протокол обміну портовано з
-[rOzzy1987/MacroPad](https://github.com/rOzzy1987/MacroPad) (GPL-3.0).
+Repository: https://github.com/dima101097/MacroPad · new versions are in [Releases](https://github.com/dima101097/MacroPad/releases)
 
-![Прошивка](docs/screenshots/01-proshyvka.png)
+A configurator for the **"3 keys + knob"** macro pad
+(VID 1189 / PID 8890, Legacy protocol). The communication protocol is ported
+from [rOzzy1987/MacroPad](https://github.com/rOzzy1987/MacroPad) (GPL-3.0).
 
-## Завантаження
+![Firmware](docs/screenshots/en/01-proshyvka.png)
 
-Готовий **`MacroPad.exe`** — у розділі
-[Releases](https://github.com/dima101097/MacroPad/releases). Python не
-потрібен; профілі зберігаються в папці `profiles` поруч з exe.
+## Download
 
-## Запуск із коду
+A ready-to-run **`MacroPad.exe`** is in
+[Releases](https://github.com/dima101097/MacroPad/releases). No Python
+needed; profiles are kept in the `profiles` folder next to the exe.
 
-Подвійний клік по **`run.bat`** — сам встановить залежності та запустить
-програму. Або вручну:
+The interface is available in **Ukrainian and English**: Settings → General →
+Language (the app restarts to apply it). On the first run the language follows
+the Windows language.
+
+## Running from source
+
+Double-click **`run.bat`** — it installs the dependencies and starts the app.
+Or manually:
 
 ```
 py -3 -m pip install -r requirements.txt
 py -3 -m macropad_app
 ```
 
-Потрібен Python 3.10+.
+Requires Python 3.10+.
 
-## Компіляція в exe
+## Building the exe
 
-**`build.bat`** збирає самодостатній **`dist\MacroPad.exe`** (PyInstaller,
-один файл). Профілі лежать у папці `profiles` поруч з exe.
+**`build.bat`** builds a self-contained **`dist\MacroPad.exe`** (PyInstaller,
+single file). Profiles live in the `profiles` folder next to the exe.
 
-Тести протоколу (байти, що пишуться в пад):
+Protocol tests (the bytes written to the pad):
 
 ```
 py -3 -m unittest discover tests
 ```
 
-## Інтерфейс
+## Interface
 
-Одне вікно з намальованим падом і трьома режимами у верхній панелі.
-Усі налаштування відкриваються у плаваючих вікнах, які можна перетягувати
-за шапку. Вікно дії однакове в обох режимах: «Тип дії» → «Дія» → згорнуті
-«Готові дії» → «Очистити» / головна кнопка внизу; у фоновому режимі
-додаються розділи «Вільний код» і «Подвійне натискання».
+One window with a drawn pad and three modes in the top bar. All settings open
+in floating windows you can drag by their header. The action window looks the
+same in both modes: "Action type" → "Action" → collapsed "Ready actions" →
+"Clear" / main button at the bottom; background mode adds "Free code" and
+"Double press" sections.
 
-Працює завжди один режим: у кожного є тумблер, увімкнення одного вимикає
-інші, а зелена крапка у верхній панелі показує, який режим активний зараз.
+Exactly one mode works at a time: each has a toggle, turning one on turns the
+others off, and a green dot in the top bar shows the active mode.
 
-- **Прошивка** — пад працює з власної пам'яті, програма не потрібна.
-  Клацніть кнопку або зону енкодера (◀ поворот вліво,
-  ⦿ натиск, ▶ поворот вправо). У редакторі: клавіші (макрос до 5 кроків,
-  захоплення комбінації, готові комбінації, клавіші, які не ловляться),
-  медіа або миша з модифікаторами. «Записати цю дію» / «Записати все в пад»,
-  підсвітка (3 режими), очищення кнопки чи всього пада.
-  «Профілі й набори» — збереження/завантаження профілів, імпорт з файлу,
-  5 готових наборів.
-- **Фоновий режим** — пад один раз прошивається вільними кодами F13–F24
-  («Прошити вільні коди»), далі дії виконує програма: комбінація, текст,
-  відкрити програму/файл/URL/команду (сон, вимкнення, блокування…).
-  Профілі перемикаються подвійним натисканням (енкодер або кнопка) чи
-  автоматично за активною програмою. Окрема дія на подвійне натискання
-  з тими самими готовими діями, що й для одинарного.
-- **Автопрошивка** — пад перепрошивається збереженим профілем, коли
-  активною стає програма з правила; інакше — загальний профіль. Клавіші
-  працюють апаратно, навіть в іграх. Взаємовиключна з фоновим режимом.
-- **Налаштування** (шестірня): тема (авто/темна/світла), автозапуск
-  з Windows, згортання у трей, подвійні натискання та їх час
-  (150–1500 мс), дебаг-лог; вигляд
-  і розташування сповіщень на екрані; поведінка при підключенні пада;
-  перевірка оновлень і посилання.
+- **Firmware** — the pad works from its own memory, no app needed. Click a
+  key or a knob zone (◀ turn left, ⦿ press, ▶ turn right). The editor offers
+  keys (macro of up to 5 steps, shortcut capture, ready shortcuts, keys that
+  can't be captured), media, or mouse with modifiers. "Write this action" /
+  "Write all to the pad", lighting (3 modes), clearing a key or the whole pad.
+  "Profiles and sets" — save/load profiles, import from a file, 5 ready sets.
+- **Background mode** — the pad is flashed once with free codes F13–F24
+  ("Flash free codes"), then the app performs the actions: a shortcut, text,
+  or opening an app/file/URL/command (sleep, shutdown, lock…). Profiles
+  switch with a double press (knob or a key) or automatically by the active
+  app. A separate action on double press, with the same ready actions as for
+  a single press.
+- **Auto-flash** — the pad is reflashed with a saved profile when an app from
+  a rule becomes active; otherwise the default profile is used. Keys work in
+  hardware, even in games. Mutually exclusive with background mode.
+- **Settings** (gear): language (Ukrainian / English), theme
+  (auto/dark/light), start with Windows, minimize to tray, double presses and
+  their time (150–1500 ms), debug log; look and position of on-screen
+  notifications; behavior when the pad connects; update check and links.
 
-## Скріншоти
+## Screenshots
 
 | | |
 |---|---|
-| ![Редактор дії](docs/screenshots/02-redaktor-dii.png) | ![Профілі й готові набори](docs/screenshots/03-profili-proshyvky.png) |
-| Редактор дії: макрос до 5 кроків | Профілі прошивки й готові набори |
-| ![Фоновий режим](docs/screenshots/04-fonovyi-rezhym.png) | ![Дія у фоновому режимі](docs/screenshots/05-fon-redaktor.png) |
-| Фоновий режим: профілі та вільні коди | Дія, вільний код, подвійне натискання |
-| ![Профілі фонового режиму](docs/screenshots/06-fon-profili.png) | ![Автопрошивка](docs/screenshots/07-avtoproshyvka.png) |
-| Профілі, прив'язка до програми, перемикання | Автопрошивка: правила «програма → профіль» |
-| ![Налаштування](docs/screenshots/08-nalashtuvannia.png) | ![Світла тема](docs/screenshots/09-svitla-tema.png) |
-| Налаштування сповіщень | Світла тема |
+| ![Action editor](docs/screenshots/en/02-redaktor-dii.png) | ![Profiles and ready sets](docs/screenshots/en/03-profili-proshyvky.png) |
+| Action editor: macro of up to 5 steps | Firmware profiles and ready sets |
+| ![Background mode](docs/screenshots/en/04-fonovyi-rezhym.png) | ![Background action](docs/screenshots/en/05-fon-redaktor.png) |
+| Background mode: profiles and free codes | Action, free code, double press |
+| ![Background profiles](docs/screenshots/en/06-fon-profili.png) | ![Auto-flash](docs/screenshots/en/07-avtoproshyvka.png) |
+| Profiles, app link, switching | Auto-flash: "app → profile" rules |
+| ![Settings](docs/screenshots/en/08-nalashtuvannia.png) | ![Light theme](docs/screenshots/en/09-svitla-tema.png) |
+| Notification settings | Light theme |
 
-Пам'ять пада **не читається** — програма показує те, що ви записали
-(стан зберігається у `profiles/`).
+The pad's memory **cannot be read** — the app shows what you wrote through it
+(the state is kept in `profiles/`).
 
-## Структура
+## Structure
 
-- `macropad_app/pad.py` — HID-підключення та Legacy-протокол
-- `macropad_app/store.py` — профілі прошивки та конфіг (JSON)
-- `macropad_app/engine.py` — глобальне перехоплення F13–F24, виконання дій
-- `macropad_app/system.py` — шляхи, лог, автозапуск, активне вікно, оновлення
-- `macropad_app/keys.py` — коди клавіш і готові дії
-- `macropad_app/ui_kit.py` — тема, віджети, плаваючі вікна, малюнок пада, OSD
-- `macropad_app/panels.py` — редактор дії, профілі, налаштування
-- `macropad_app/app.py` — головне вікно та логіка режимів
-- `tests/test_pad.py` — зафіксовані байти протоколу
-- `docs/screenshots/` — скріншоти для README
+- `macropad_app/pad.py` — HID connection and the Legacy protocol
+- `macropad_app/store.py` — firmware profiles and config (JSON)
+- `macropad_app/engine.py` — global F13–F24 capture, running actions
+- `macropad_app/system.py` — paths, log, autostart, active window, updates
+- `macropad_app/keys.py` — key codes and ready actions
+- `macropad_app/ui_kit.py` — theme, widgets, floating windows, pad drawing, OSD
+- `macropad_app/panels.py` — action editor, profiles, settings
+- `macropad_app/app.py` — main window and mode logic
+- `macropad_app/i18n.py` — interface language (English translation)
+- `tests/test_pad.py` — pinned protocol bytes
+- `docs/screenshots/en`, `docs/screenshots/uk` — README screenshots

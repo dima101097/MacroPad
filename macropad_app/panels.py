@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (
     QSlider, QSpinBox, QStackedWidget, QWidget,
 )
 
-from . import __version__, pad, store, system
+from . import __version__, i18n, pad, store, system
+from .i18n import tr
 from .keys import (
     HOTKEY_PRESETS, HW_PRESETS, MOD_NAMES, OPEN_PRESETS, SETS, SPECIAL_KEYS,
     HID_KEYS, parse_step, step_text,
@@ -25,7 +26,7 @@ from .ui_kit import (
 
 
 def _ask(parent, title, text):
-    return QMessageBox.question(parent, title, text) == QMessageBox.Yes
+    return QMessageBox.question(parent, tr(title), tr(text)) == QMessageBox.Yes
 
 
 class ClickFrame(QFrame):
@@ -272,8 +273,8 @@ class EditorPanel(FloatingPanel):
             c = chip(k.upper(), cfg.codes.get(a) == k,
                      lambda k=k: self._set_code(k))
             if owners.get(k, a) != a:
-                c.setToolTip(f"Зайнято: {pad.ACTION_NAMES[owners[k]]} — "
-                             "коди обміняються")
+                c.setToolTip(tr(f"Зайнято: {pad.ACTION_NAMES[owners[k]]} — "
+                                "коди обміняються"))
                 c.setStyleSheet(f"color: {C['faint']};")
             grid.addWidget(c, i // 6, i % 6)
         add(hline())
@@ -337,27 +338,28 @@ class EditorPanel(FloatingPanel):
 
             def _manual(on):
                 cap.capturing = not on
-                manual.setText("Захоплювати" if on else "Ввести вручну")
-                cap.setPlaceholderText("напр. ctrl+shift+s або volume up" if on
-                                       else "Клацніть і натисніть комбінацію (Backspace — стерти)")
+                manual.setText(tr("Захоплювати" if on else "Ввести вручну"))
+                cap.setPlaceholderText(tr(
+                    "напр. ctrl+shift+s або volume up" if on
+                    else "Клацніть і натисніть комбінацію (Backspace — стерти)"))
                 cap.setFocus()
             manual.toggled.connect(_manual)
             self.body_l.addLayout(hbox(cap, manual))
         elif kind == "text":
             ed = QPlainTextEdit(value)
-            ed.setPlaceholderText("Текст, який буде надруковано")
+            ed.setPlaceholderText(tr("Текст, який буде надруковано"))
             ed.setFixedHeight(84)
             ed.textChanged.connect(lambda: save(ed.toPlainText()))
             add(ed)
         else:
             ed = QLineEdit(value)
-            ed.setPlaceholderText("Програма, файл, URL або команда")
+            ed.setPlaceholderText(tr("Програма, файл, URL або команда"))
             ed.editingFinished.connect(lambda: save(ed.text().strip()))
 
             def _browse():
                 path, _ = QFileDialog.getOpenFileName(
-                    self, "Виберіть програму або файл", "",
-                    "Програми (*.exe *.bat *.cmd *.lnk);;Усі файли (*.*)")
+                    self, tr("Виберіть програму або файл"), "",
+                    tr("Програми (*.exe *.bat *.cmd *.lnk);;Усі файли (*.*)"))
                 if path:
                     ed.setText(os.path.normpath(path))
                     save(ed.text())
@@ -437,7 +439,7 @@ class HwProfilesPanel(FloatingPanel):
             add(row)
 
         self.save_edit = QLineEdit(self.app.hw.name or "")
-        self.save_edit.setPlaceholderText("Назва профілю")
+        self.save_edit.setPlaceholderText(tr("Назва профілю"))
         self.save_edit.returnPressed.connect(self._save)
         self.save_row = QWidget()
         self.save_row.setLayout(hbox(self.save_edit,
@@ -457,7 +459,7 @@ class HwProfilesPanel(FloatingPanel):
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setSpacing(8)
         for i, (name, desc, binds) in enumerate(SETS):
-            b = button(f"{name}\n{desc}", "setcard",
+            b = button(f"{tr(name)}\n{tr(desc)}", "setcard",
                        lambda i=i: self._apply_set(i))
             grid.addWidget(b, i // 2, i % 2)
         add(grid_w)
@@ -490,9 +492,9 @@ class HwProfilesPanel(FloatingPanel):
             self.app.refresh()
 
     def _import(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Відкрити профіль",
+        path, _ = QFileDialog.getOpenFileName(self, tr("Відкрити профіль"),
                                               system.profiles_dir(),
-                                              "Профілі (*.json)")
+                                              tr("Профілі (*.json)"))
         if path:
             self.app.load_hw_profile(path, os.path.basename(path)[:-5])
             self.close_panel()
@@ -532,7 +534,7 @@ class BgProfilesPanel(FloatingPanel):
             row.setCursor(Qt.PointingHandCursor)
             row.clicked.connect(lambda i=i: self._select(i))
             t = Toggle(cfg.is_on(p))
-            t.setToolTip("Задіяти профіль (вимкнені пропускаються)")
+            t.setToolTip(tr("Задіяти профіль (вимкнені пропускаються)"))
             t.toggled.connect(lambda on, i=i: self._enable(i, on))
             texts = vbox(label(p["name"], "h2"),
                          label(p.get("app") or "без прив’язки", "muted"),
@@ -550,7 +552,7 @@ class BgProfilesPanel(FloatingPanel):
         name = QLineEdit(p["name"])
         name.editingFinished.connect(lambda: self._rename(name.text()))
         app_e = QLineEdit(p.get("app", ""))
-        app_e.setPlaceholderText("напр. photoshop.exe")
+        app_e.setPlaceholderText(tr("напр. photoshop.exe"))
         app_e.editingFinished.connect(lambda: self._set_app(app_e.text()))
 
         sw_card = QFrame()
@@ -559,7 +561,7 @@ class BgProfilesPanel(FloatingPanel):
         group = QButtonGroup(sw_card)
         for a in (1, 2, 3, pad.KNOB_PUSH):
             title = "Натиск енкодера" if a == pad.KNOB_PUSH else f"Кнопка {a}"
-            c = chip(f"{title} · {cfg.codes.get(a, '').upper()}",
+            c = chip(f"{tr(title)} · {cfg.codes.get(a, '').upper()}",
                      cfg.switch_action == a, lambda a=a: self._switch(a))
             group.addButton(c)
             chips.append(c)
@@ -604,7 +606,8 @@ class BgProfilesPanel(FloatingPanel):
         self._changed()
 
     def _add(self):
-        name, ok = QInputDialog.getText(self, "Новий профіль", "Назва профілю:")
+        name, ok = QInputDialog.getText(self, tr("Новий профіль"),
+                                        tr("Назва профілю:"))
         if ok and name.strip():
             self.app.cfg.profiles.append({"name": name.strip(), "bindings": {},
                                           "app": "", "enabled": True})
@@ -768,6 +771,11 @@ class SettingsPanel(FloatingPanel):
         theme.changed.connect(self.app.set_theme)
         lay.addLayout(hbox(label("Тема інтерфейсу"), None, theme,
                            margins=(0, 4, 0, 8)))
+        lang = Segmented(i18n.LANGS, cfg.lang)
+        for code, name in i18n.LANGS:      # назви мов — завжди рідною мовою
+            lang.buttons[code].setText(name)
+        lang.changed.connect(self.app.set_language)
+        lay.addLayout(hbox(label("Мова"), None, lang, margins=(0, 0, 0, 8)))
         lay.addWidget(hline())
         try:
             auto_on = system.autostart_enabled()
@@ -791,7 +799,7 @@ class SettingsPanel(FloatingPanel):
                 ms = QSpinBox()
                 ms.setRange(150, 1500)
                 ms.setSingleStep(50)
-                ms.setSuffix(" мс")
+                ms.setSuffix(tr(" мс"))
                 ms.setValue(cfg.double_ms)
                 ms.valueChanged.connect(lambda v: self._set("double_ms", v))
                 row = hbox(vbox(
@@ -839,7 +847,7 @@ class SettingsPanel(FloatingPanel):
             if item:
                 b = button("", "pos", lambda v=item[0]: self._o("position", v),
                            tip=item[1])
-                b.setAccessibleName(item[1])
+                b.setAccessibleName(tr(item[1]))
                 b.setCheckable(True)
                 b.setChecked(o["position"] == item[0])
                 group.addButton(b)
@@ -853,7 +861,7 @@ class SettingsPanel(FloatingPanel):
         dur.setRange(0.5, 10)
         dur.setSingleStep(0.5)
         dur.setDecimals(1)
-        dur.setSuffix(" с")
+        dur.setSuffix(tr(" с"))
         dur.setValue(float(o["duration"]))
         dur.valueChanged.connect(lambda v: self._o("duration", v))
         op_lbl = label(f"{int(float(o['opacity']) * 100)}%")
@@ -907,7 +915,7 @@ class SettingsPanel(FloatingPanel):
 
     def _pick_color(self, key):
         col = QColorDialog.getColor(QColor(self.app.cfg.osd[key]), self,
-                                    "Виберіть колір")
+                                    tr("Виберіть колір"))
         if col.isValid():
             self._o(key, col.name())
             self._color_btns[key].setIcon(self._swatch(col.name()))
@@ -993,10 +1001,10 @@ class SettingsPanel(FloatingPanel):
                             "(GPL-3.0).", "faint", wrap=True))
 
     def _updates(self):
-        self.lbl_upd.setText("Перевіряю…")
+        self.lbl_upd.setText(tr("Перевіряю…"))
         self.lbl_upd.repaint()
         newer, text = system.check_updates()
-        self.lbl_upd.setText(text)
+        self.lbl_upd.setText(tr(text))
         if newer and _ask(self, "Доступне оновлення",
                           f"{text} (у вас {__version__}). Відкрити сторінку "
                           "релізів?"):

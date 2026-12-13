@@ -2,21 +2,23 @@
 """Головне вікно: верхня панель, три режими, пад і логіка роботи."""
 
 import os
+import sys
 import time
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, QProcess, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QApplication, QFrame, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox, QScrollArea,
     QStackedWidget, QSystemTrayIcon, QWidget,
 )
 
-from . import pad, store, system
+from . import i18n, pad, store, system
 from .engine import KEYBOARD_OK, Listener, execute
 from .panels import (
     AppPicker, BgProfilesPanel, EditorPanel, FlashPanel, HwProfilesPanel,
     SettingsPanel,
 )
+from .i18n import tr
 from .system import logger
 from .ui_kit import (
     C, Osd, Overlay, PadView, Segmented, SwitchRow, Toast, Toggle,
@@ -43,13 +45,14 @@ def _page(*items):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("МакроПад")
+        self.setWindowTitle(tr("МакроПад"))
         self.setWindowIcon(app_icon())
         self.setMinimumSize(900, 660)
         self.resize(1280, 820)
 
         self.pad = pad.Pad()
         self.cfg = store.Config.load()
+        i18n.set_lang(self.cfg.lang)
         system.set_debug(self.cfg.debug)
         logger.info("Запуск програми")
         self.hw = self._load_autosave()
@@ -204,10 +207,10 @@ class MainWindow(QMainWindow):
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
         self.tray = QSystemTrayIcon(app_icon(), self)
-        self.tray.setToolTip("МакроПад")
+        self.tray.setToolTip(tr("МакроПад"))
         menu = QMenu(self)
-        a_show = QAction("Показати вікно", self, triggered=self.show_window)
-        a_quit = QAction("Вийти", self, triggered=self.quit)
+        a_show = QAction(tr("Показати вікно"), self, triggered=self.show_window)
+        a_quit = QAction(tr("Вийти"), self, triggered=self.quit)
         menu.addAction(a_show)
         menu.addSeparator()
         menu.addAction(a_quit)
@@ -225,7 +228,7 @@ class MainWindow(QMainWindow):
     def refresh(self):
         """Оновлює все, що показує стан."""
         cfg = self.cfg
-        self.lbl_hw_name.setText(self.hw.name or "Без назви")
+        self.lbl_hw_name.setText(self.hw.name or tr("Без назви"))
         self.seg_led.set(self.hw.led)
         self.pad_hw.items = {a: (self.hw.get(a).summary(),
                                  self.hw.get(a).kind_label(), "")
@@ -256,7 +259,8 @@ class MainWindow(QMainWindow):
         clear_layout(self.bg_chips_l)
         chips = []
         for i, p in enumerate(cfg.profiles):
-            sub = (p.get("app") or "без прив’язки") if cfg.is_on(p) else "вимкнено"
+            sub = ((p.get("app") or tr("без прив’язки")) if cfg.is_on(p)
+                   else tr("вимкнено"))
             c = chip(f"{p['name']}  ·  {sub}", i == cfg.active,
                      lambda i=i: self._pick_bg_profile(i))
             c.setEnabled(cfg.is_on(p))
@@ -268,10 +272,10 @@ class MainWindow(QMainWindow):
         self.bg_chips_l.addWidget(flow(chips), 1)
         sw = ("натиск енкодера" if cfg.switch_action == pad.KNOB_PUSH
               else f"кнопка {cfg.switch_action}")
-        self.lbl_bg_hint.setText(
+        self.lbl_bg_hint.setText(tr(
             f"Подвійне натискання «{sw}» — наступний профіль  ·  "
             f"автоперемикання за вікном: "
-            f"{'увімкнено' if cfg.auto_switch else 'вимкнено'}")
+            f"{'увімкнено' if cfg.auto_switch else 'вимкнено'}"))
         self.row_bg.set(cfg.enabled)
         self._update_bg_status()
 
@@ -286,10 +290,10 @@ class MainWindow(QMainWindow):
         hw_on = not (cfg.enabled or fm["enabled"])
         self.row_hw.set(hw_on)
         other = ("«Фоновий режим»" if cfg.enabled else "«Автопрошивка»")
-        self.row_hw.hint.setText(
+        self.row_hw.hint.setText(tr(
             "Активний — пад працює з власної пам’яті, програма не потрібна"
             if hw_on else f"Неактивний — зараз працює {other}. Увімкніть, "
-            "щоб повернутись до прошивки")
+            "щоб повернутись до прошивки"))
         self.row_hw.hint.show()
         for m, on in (("hw", hw_on), ("bg", cfg.enabled),
                       ("auto", fm["enabled"])):
@@ -300,10 +304,10 @@ class MainWindow(QMainWindow):
     def _update_device_btn(self):
         on = self.pad.connected
         self.btn_device.setIcon(dot_icon(C["ok"] if on else C["faint"]))
-        self.btn_device.setText("3 кнопки + енкодер\n" + (
+        self.btn_device.setText(tr("3 кнопки + енкодер") + "\n" + tr(
             "Підключено · Legacy" if on else "Не підключено"))
-        self.btn_device.setToolTip(self.pad.describe() if on else
-                                   "Під’єднайте пад — пошук кожні 2,5 с")
+        self.btn_device.setToolTip(tr(self.pad.describe() if on else
+                                      "Під’єднайте пад — пошук кожні 2,5 с"))
 
     def _update_bg_status(self):
         cfg = self.cfg
@@ -317,7 +321,7 @@ class MainWindow(QMainWindow):
             text = "Пад не підключено — призупинено до його появи"
         else:
             text = "Не вдалося встановити глобальний хук"
-        self.row_bg.hint.setText(text)
+        self.row_bg.hint.setText(tr(text))
         self.row_bg.hint.show()
 
     def _update_auto_status(self):
@@ -328,7 +332,7 @@ class MainWindow(QMainWindow):
             text = "Пад не підключено — призупинено"
         else:
             text = f"Активно · прошито: {self.last_flashed or '—'}"
-        self.row_auto.hint.setText(text)
+        self.row_auto.hint.setText(tr(text))
         self.row_auto.hint.show()
 
     def _build_auto_lists(self):
@@ -354,10 +358,10 @@ class MainWindow(QMainWindow):
             row = QFrame()
             row.setObjectName("card")
             t = Toggle(on)
-            t.setToolTip("Задіяти правило")
+            t.setToolTip(tr("Задіяти правило"))
             t.toggled.connect(lambda v, i=i: self._rule_set(i, "enabled", v))
             exe = QLineEdit(r.get("app", ""))
-            exe.setPlaceholderText("напр. photoshop.exe")
+            exe.setPlaceholderText(tr("напр. photoshop.exe"))
             exe.editingFinished.connect(
                 lambda i=i, e=exe: self._rule_set(i, "app", e.text().strip()))
             prof = button(r.get("profile") or "— профіль —", None, None,
@@ -503,17 +507,17 @@ class MainWindow(QMainWindow):
 
     def write(self, reports, ok_msg):
         if not self.pad.connected and not self.pad.connect():
-            QMessageBox.warning(self, "Немає з’єднання",
-                                "Пад не знайдено. Під’єднайте його й спробуйте "
-                                "ще раз.")
+            QMessageBox.warning(self, tr("Немає з’єднання"),
+                                tr("Пад не знайдено. Під’єднайте його й "
+                                   "спробуйте ще раз."))
             return False
         if self.pad.write(reports):
             self.toast(ok_msg)
             logger.info(ok_msg)
             return True
         self._update_device_btn()
-        QMessageBox.warning(self, "Помилка запису",
-                            "Не вдалося записати. Перевірте з’єднання.")
+        QMessageBox.warning(self, tr("Помилка запису"),
+                            tr("Не вдалося записати. Перевірте з’єднання."))
         return False
 
     def write_one(self, a):
@@ -532,10 +536,10 @@ class MainWindow(QMainWindow):
             self.refresh_editor()
 
     def clear_all(self):
-        if QMessageBox.question(self, "Очистити всі",
-                                "Записати порожні дії для всіх кнопок і "
-                                "енкодера? Після цього вони нічого не "
-                                "робитимуть.") != QMessageBox.Yes:
+        if QMessageBox.question(self, tr("Очистити всі"),
+                                tr("Записати порожні дії для всіх кнопок і "
+                                   "енкодера? Після цього вони нічого не "
+                                   "робитимуть.")) != QMessageBox.Yes:
             return
         reports = []
         for a in pad.ACTIONS:
@@ -575,7 +579,8 @@ class MainWindow(QMainWindow):
         try:
             self.hw.save(store.profile_path(name))
         except OSError as e:
-            QMessageBox.warning(self, "Помилка", f"Не вдалося зберегти:\n{e}")
+            QMessageBox.warning(self, tr("Помилка"),
+                                tr(f"Не вдалося зберегти:\n{e}"))
             return
         self.hw_changed()
         self.toast(f"Профіль «{name}» збережено")
@@ -584,8 +589,8 @@ class MainWindow(QMainWindow):
         try:
             self.hw = store.HwProfile.load(path, name)
         except (OSError, ValueError) as e:
-            QMessageBox.warning(self, "Помилка",
-                                f"Не вдалося прочитати профіль:\n{e}")
+            QMessageBox.warning(self, tr("Помилка"),
+                                tr(f"Не вдалося прочитати профіль:\n{e}"))
             return
         self.hw_changed()
         self.toast(f"Профіль «{name}» завантажено — натисніть «Записати все»")
@@ -613,10 +618,10 @@ class MainWindow(QMainWindow):
         self._update_listener()
         self.cfg_changed()
         if QMessageBox.question(
-                self, "Режим прошивки",
+                self, tr("Режим прошивки"), tr(
                 f"Вимкнено {was}. Зараз у паді записано інше (вільні коди або "
                 "профіль іншої програми).\nЗаписати поточний профіль «"
-                f"{self.hw.name or 'Без назви'}» у пад?") == QMessageBox.Yes:
+                f"{self.hw.name or 'Без назви'}» у пад?")) == QMessageBox.Yes:
             self.write_all()
 
     def _bg_toggled(self, on):
@@ -804,9 +809,30 @@ class MainWindow(QMainWindow):
     def set_autostart(self, on):
         try:
             system.set_autostart(on)
-            self.toast("Автозапуск " + ("увімкнено" if on else "вимкнено"))
+            self.toast(tr("Автозапуск") + " " + tr("увімкнено" if on else "вимкнено"))
         except OSError as e:
-            QMessageBox.warning(self, "Автозапуск", f"Не вдалося:\n{e}")
+            QMessageBox.warning(self, tr("Автозапуск"), tr(f"Не вдалося:\n{e}"))
+
+    def set_language(self, lang):
+        if lang == self.cfg.lang:
+            return
+        self.cfg.lang = lang
+        self.cfg.save()
+        i18n.set_lang(lang)        # діалог уже новою мовою
+        if QMessageBox.question(
+                self, tr("Мову змінено"),
+                tr("Перезапустити програму зараз, щоб застосувати мову?")
+        ) == QMessageBox.Yes:
+            self.restart()
+
+    def restart(self):
+        if getattr(self, "server", None):
+            self.server.close()        # щоб нова копія не вважала себе другою
+        args = [a for a in sys.argv[1:] if a != "--minimized"]
+        if not getattr(sys, "frozen", False):
+            args = ["-m", "macropad_app"] + args
+        QProcess.startDetached(sys.executable, args, system.base_dir())
+        self.quit()
 
     def osd_test(self):
         self.osd.show_message(self.cfg.profile()["name"],
@@ -830,8 +856,9 @@ class MainWindow(QMainWindow):
             if not self._tray_told:
                 self._tray_told = True
                 self.tray.showMessage(
-                    "МакроПад працює у фоні",
-                    "Подвійний клік по значку — відкрити, правий клік — вийти.",
+                    tr("МакроПад працює у фоні"),
+                    tr("Подвійний клік по значку — відкрити, правий клік — "
+                       "вийти."),
                     QSystemTrayIcon.Information, 4000)
             return
         try:

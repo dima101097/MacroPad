@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QPushButton, QScrollArea, QToolTip, QVBoxLayout, QWidget,
 )
 
+from .i18n import tr
 from .keys import MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN, VK_TO_HID, VK_TO_NAME
 from .system import system_is_light
 
@@ -260,7 +261,7 @@ def dot_icon(color, d=8):
 # ------------------------------------------------------------ дрібні фабрики --
 
 def label(text="", name=None, wrap=False):
-    w = QLabel(text)
+    w = QLabel(tr(text))
     if name:
         w.setObjectName(name)
     w.setWordWrap(wrap)
@@ -268,13 +269,13 @@ def label(text="", name=None, wrap=False):
 
 
 def button(text="", name=None, slot=None, ico=None, tip=None):
-    b = QPushButton(text)
+    b = QPushButton(tr(text))
     if name:
         b.setObjectName(name)
     if ico:
         b.setIcon(ico)
     if tip:
-        b.setToolTip(tip)
+        b.setToolTip(tr(tip))
     if slot:
         b.clicked.connect(lambda _=False: slot())
     b.setCursor(Qt.PointingHandCursor)
@@ -283,7 +284,7 @@ def button(text="", name=None, slot=None, ico=None, tip=None):
 
 def icon_button(name, tip, slot, box=False, color="#a3a9b8"):
     b = button("", "iconbox" if box else "icon", slot, icon(name, color), tip)
-    b.setAccessibleName(tip)
+    b.setAccessibleName(tr(tip))
     b.setIconSize(QSize(18, 18))
     return b
 
@@ -439,7 +440,7 @@ class SwitchRow(QWidget):
     def __init__(self, title, hint="", checked=False, on_toggle=None):
         super().__init__()
         self.toggle = Toggle(checked)
-        self.toggle.setAccessibleName(title)
+        self.toggle.setAccessibleName(tr(title))
         self.title = label(title)
         self.hint = label(hint, "muted", wrap=True)
         self.hint.setVisible(bool(hint))
@@ -567,8 +568,8 @@ class FloatingPanel(QFrame):
         self.hide()
 
     def set_title(self, title, subtitle=""):
-        self.lbl_title.setText(title)
-        self.lbl_sub.setText(subtitle)
+        self.lbl_title.setText(tr(title))
+        self.lbl_sub.setText(tr(subtitle))
         self.lbl_sub.setVisible(bool(subtitle))
 
     def fit(self):
@@ -644,7 +645,7 @@ class Toast(QLabel):
         self.hide()
 
     def show_msg(self, text, ms=3000):
-        self.setText(text)
+        self.setText(tr(text))
         self.adjustSize()
         host = self.parentWidget()
         self.move((host.width() - self.width()) // 2,
@@ -770,6 +771,7 @@ class PadView(QWidget):
 
         for a, r, kind in self._zones():
             summary, kind_lbl, code = self.items.get(a, ("", "Порожньо", ""))
+            summary, kind_lbl = tr(summary), tr(kind_lbl)
             sel, hov = a == self.selected, a == self._hover
             fill = QColor(C["keyHi"] if (hov or sel) else C["key"])
             pen = QPen(QColor(C["accent2"] if sel else
@@ -793,7 +795,7 @@ class PadView(QWidget):
             p.setBrush(fill)
             p.drawPath(path)
 
-            text = summary or "Не задано"
+            text = summary or tr("Не задано")
             tcol = C["text"] if summary else C["faint"]
             if kind == "key":
                 p.setFont(self._font(14, True))
@@ -820,7 +822,7 @@ class PadView(QWidget):
                 p.setFont(self._font(7.5, True))
                 p.setPen(QColor(C["muted"]))
                 p.drawText(QRectF(r.x(), r.y() + 22, r.width(), 16),
-                           Qt.AlignHCenter, "НАТИСК")
+                           Qt.AlignHCenter, tr("НАТИСК"))
                 self._text(p, QRectF(r.x() + 18, r.y() + 42, r.width() - 36, 48),
                            text, 9, tcol, Qt.AlignHCenter | Qt.AlignTop)
                 if code:
@@ -855,15 +857,15 @@ class KeyCapture(QLineEdit):
         super().__init__()
         self.setObjectName("capture")
         self.setReadOnly(True)
-        self.setPlaceholderText("Клацніть тут і натисніть комбінацію, "
-                                "напр. Ctrl+Shift+S")
+        self.setPlaceholderText(tr("Клацніть тут і натисніть комбінацію, "
+                                   "напр. Ctrl+Shift+S"))
 
     def keyPressEvent(self, e):
         if e.isAutoRepeat() or e.key() in _MOD_KEYS:
             return
         code = VK_TO_HID.get(e.nativeVirtualKey())
         if code is None:
-            self.setText("Ця клавіша не підтримується")
+            self.setText(tr("Ця клавіша не підтримується"))
             return
         self.clear()
         self.captured.emit(_qt_mods(e), code)
@@ -876,7 +878,7 @@ class HotkeyCapture(QLineEdit):
     def __init__(self, placeholder="Клацніть і натисніть комбінацію (Backspace — стерти)"):
         super().__init__()
         self.setObjectName("capture")
-        self.setPlaceholderText(placeholder)
+        self.setPlaceholderText(tr(placeholder))
         self.capturing = True
 
     def keyPressEvent(self, e):
@@ -939,6 +941,7 @@ class Osd(QWidget):
     def show_message(self, title, subtitle="", force=False):
         if not self.cfg or (not self.cfg.get("enabled", True) and not force):
             return
+        title, subtitle = tr(title), tr(subtitle)
         t_pt, s_pt = self._SIZES.get(self.cfg["size"], self._SIZES["medium"])
         fg = QColor(self.cfg["fg"])
         sub = (f"<div style='font-size:{s_pt}pt;color:rgba({fg.red()},"
