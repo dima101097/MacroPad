@@ -15,8 +15,6 @@ except Exception:
     keyboard = None
     KEYBOARD_OK = False
 
-DOUBLE_PRESS_SEC = 0.45
-
 
 class Listener(QObject):
     """Глобальний хук; сигнал приходить у головний потік Qt."""

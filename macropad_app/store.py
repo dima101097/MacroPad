@@ -153,6 +153,7 @@ class Config:
         self.theme = "dark"
         self.debug = False
         self.double_press = False
+        self.double_ms = 450               # вікно подвійного натискання
         self.close_to_tray = True
         self.flash_led = 0
         self.flash_mode = {"enabled": False, "general": "", "notify": True,
@@ -224,6 +225,7 @@ class Config:
                 "require_device": self.require_device,
                 "notify_device": self.notify_device, "theme": self.theme,
                 "debug": self.debug, "double_press": self.double_press,
+                "double_ms": self.double_ms,
                 "close_to_tray": self.close_to_tray,
                 "flash_led": {"mode": self.flash_led, "color": "random"},
                 "flash_mode": self.flash_mode, "hw_name": self.hw_name,
@@ -252,6 +254,7 @@ class Config:
         c.theme = d.get("theme", "dark")
         c.debug = bool(d.get("debug", False))
         c.double_press = bool(d.get("double_press", False))
+        c.double_ms = max(150, min(1500, int(d.get("double_ms", 450))))
         c.close_to_tray = bool(d.get("close_to_tray", True))
         c.flash_led = min(2, int((d.get("flash_led") or {}).get("mode", 0)))
         fm = d.get("flash_mode") or {}

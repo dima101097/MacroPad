@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import pad, store, system
-from .engine import DOUBLE_PRESS_SEC, KEYBOARD_OK, Listener, execute
+from .engine import KEYBOARD_OK, Listener, execute
 from .panels import (
     AppPicker, BgProfilesPanel, EditorPanel, FlashPanel, HwProfilesPanel,
     SettingsPanel,
@@ -633,7 +633,7 @@ class MainWindow(QMainWindow):
             self._run(entry)
             return
         now = time.monotonic()
-        if now - self._last_press.get(action, 0.0) < DOUBLE_PRESS_SEC:
+        if now - self._last_press.get(action, 0.0) < cfg.double_ms / 1000:
             self._last_press[action] = 0.0
             self._pending = None
             if is_switch:
@@ -649,7 +649,7 @@ class MainWindow(QMainWindow):
         self._last_press[action] = now
         if entry.get("kind", "none") != "none":
             token = self._pending = object()
-            QTimer.singleShot(int(DOUBLE_PRESS_SEC * 1000) + 30,
+            QTimer.singleShot(cfg.double_ms + 30,
                               lambda: self._pending is token and self._run(entry))
 
     def _run(self, entry):

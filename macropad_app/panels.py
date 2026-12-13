@@ -272,8 +272,13 @@ class EditorPanel(FloatingPanel):
                             bool(dbl), self._toggle_double)
             add(row)
             if not cfg.double_press:
-                add(label("Спрацює, коли в Налаштуваннях увімкнено "
-                          "«Подвійні натискання кнопок».", "warn", wrap=True))
+                warn = label("Подвійні натискання кнопок вимкнено в "
+                             "Налаштуваннях — ця дія не спрацює.", "warn",
+                             wrap=True)
+                row = hbox(warn, button("Увімкнути", None,
+                                        self._enable_double), spacing=12)
+                row.setStretch(0, 1)
+                self.body_l.addLayout(row)
             if dbl:
                 dseg = Segmented(store.BG_KINDS[1:], dbl.get("kind", "hotkey"),
                                  stretch=True)
@@ -359,6 +364,12 @@ class EditorPanel(FloatingPanel):
         cfg.codes[a] = k
         self.app.cfg_changed(restart=True)
         self.app.toast("Код змінено — перепрошийте вільні коди")
+        self.rebuild()
+
+    def _enable_double(self):
+        self.app.cfg.double_press = True
+        self.app.cfg_changed()
+        self.app.toast("Подвійні натискання кнопок увімкнено")
         self.rebuild()
 
     def _toggle_double(self, on):
@@ -746,11 +757,28 @@ class SettingsPanel(FloatingPanel):
                  cfg.close_to_tray, lambda on: self._set("close_to_tray", on)),
                 ("Подвійні натискання кнопок",
                  "Окрема дія на подвійне натискання будь-якої кнопки у "
-                 "фоновому режимі; одиночна — із затримкою ~0,5 с",
+                 "фоновому режимі; одиночна спрацьовує із затримкою на час "
+                 "нижче",
                  cfg.double_press, self._double),
                 ("Дебаг-лог", "Писати всі події та помилки у macropad.log",
                  cfg.debug, self._debug)):
             lay.addWidget(SwitchRow(title, hint, val, slot))
+            if slot == self._double:
+                ms = QSpinBox()
+                ms.setRange(150, 1500)
+                ms.setSingleStep(50)
+                ms.setSuffix(" мс")
+                ms.setValue(cfg.double_ms)
+                ms.valueChanged.connect(lambda v: self._set("double_ms", v))
+                row = hbox(vbox(
+                    label("Час подвійного натискання"),
+                    label("Максимальна пауза між двома натисканнями (і для "
+                          "перемикання профілів). Менше — швидша одиночна "
+                          "дія, більше — легше встигнути", "muted",
+                          wrap=True), spacing=1), ms, spacing=14,
+                    margins=(0, 2, 0, 6))
+                row.setStretch(0, 1)
+                lay.addLayout(row)
             lay.addWidget(hline())
         lay.addLayout(hbox(button("Відкрити лог", None, self._open_log), None,
                            margins=(0, 8, 0, 0)))
