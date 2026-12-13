@@ -1,4 +1,4 @@
-# МакроПад — конфігуратор (версія 1.0)
+# МакроПад — конфігуратор (версія 1.1)
 
 Репозиторій: https://github.com/dima101097/MacroPad · нові версії — у розділі [Releases](https://github.com/dima101097/MacroPad/releases)
 

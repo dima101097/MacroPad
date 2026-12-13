@@ -4,7 +4,7 @@
 
 import os
 
-from PySide6.QtCore import Qt, QUrl, Signal
+from PySide6.QtCore import Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup, QColorDialog, QDoubleSpinBox, QFileDialog, QFrame,
@@ -66,10 +66,12 @@ class EditorPanel(FloatingPanel):
 
     def open_for(self, mode, action):
         self.mode, self.action = mode, action
-        self.rebuild()
+        self.rebuild(keep_scroll=False)
         self.open_right()
 
-    def rebuild(self):
+    def rebuild(self, keep_scroll=True):
+        bar = self.scroll.verticalScrollBar()
+        pos = bar.value() if keep_scroll else 0
         clear_layout(self.body_l)
         clear_layout(self.foot_l)
         self.foot.show()
@@ -82,6 +84,7 @@ class EditorPanel(FloatingPanel):
                            f"{self.app.cfg.profile()['name']}»")
             self._build_bg()
         self.refit()
+        QTimer.singleShot(50, lambda: bar.setValue(pos))  # після розкладки
 
     # ------------------------------------------------------ прошивка --
     def _b(self):
@@ -238,12 +241,8 @@ class EditorPanel(FloatingPanel):
         kind = e.get("kind", "none")
         self._value_editor(kind, e.get("value", ""),
                            lambda v: self._save_entry({**self._entry(),
-                                                       "value": v}))
-        presets = (HOTKEY_PRESETS if kind == "hotkey" else
-                   OPEN_PRESETS if kind == "open" else [])
-        if presets:
-            add(flow([button(n, "chip", lambda v=v: self._preset(v), tip=v)
-                      for n, v in presets]))
+                                                       "value": v}),
+                           self._preset)
 
         add(hline())
         add(label("Вільний код, який надсилає ця кнопка", "muted"))
@@ -283,7 +282,8 @@ class EditorPanel(FloatingPanel):
                     rebuild=True))
                 add(dseg)
                 self._value_editor(dbl.get("kind", "hotkey"),
-                                   dbl.get("value", ""), self._set_double)
+                                   dbl.get("value", ""), self._set_double,
+                                   self._preset_double)
 
         lang, latin = system.keyboard_layout()
         if not latin:
@@ -296,7 +296,9 @@ class EditorPanel(FloatingPanel):
         self.foot_l.addStretch(1)
         self.foot_l.addWidget(button("Готово", "accent", self.close_panel))
 
-    def _value_editor(self, kind, value, save):
+    def _value_editor(self, kind, value, save, pick):
+        """Поле значення дії + готові дії; save(v) — зберегти, pick(v) —
+        вибрати готову дію (з перебудовою вікна)."""
         add = self.body_l.addWidget
         if kind == "none":
             add(label("Кнопка нічого не робитиме в цьому профілі.", "muted",
@@ -316,14 +318,12 @@ class EditorPanel(FloatingPanel):
                 cap.setFocus()
             manual.toggled.connect(_manual)
             self.body_l.addLayout(hbox(cap, manual))
-            self._value_widget = cap
         elif kind == "text":
             ed = QPlainTextEdit(value)
             ed.setPlaceholderText("Текст, який буде надруковано")
             ed.setFixedHeight(84)
             ed.textChanged.connect(lambda: save(ed.toPlainText()))
             add(ed)
-            self._value_widget = ed
         else:
             ed = QLineEdit(value)
             ed.setPlaceholderText("Програма, файл, URL або команда")
@@ -337,10 +337,18 @@ class EditorPanel(FloatingPanel):
                     ed.setText(os.path.normpath(path))
                     save(ed.text())
             self.body_l.addLayout(hbox(ed, button("Огляд…", None, _browse)))
-            self._value_widget = ed
+        presets = (HOTKEY_PRESETS if kind == "hotkey" else
+                   OPEN_PRESETS if kind == "open" else [])
+        if presets:
+            add(flow([button(n, "chip", lambda v=v: pick(v), tip=v)
+                      for n, v in presets]))
 
     def _preset(self, v):
         self._save_entry({**self._entry(), "value": v}, rebuild=True)
+
+    def _preset_double(self, v):
+        self._set_double(v)
+        self.rebuild()
 
     def _set_code(self, k):
         cfg, a = self.app.cfg, self.action
