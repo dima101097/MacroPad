@@ -39,17 +39,22 @@ class ClickFrame(QFrame):
 class Collapsible(QWidget):
     """Заголовок-кнопка, що розгортає вміст."""
 
-    def __init__(self, title, content, panel, opened=False):
+    def __init__(self, title, content, panel, key=None):
         super().__init__()
-        self.content, self.panel = content, panel
+        self.content, self.panel, self.key = content, panel, key or title
         self.btn = button(title, "dashed", self._toggle, icon("chev"))
         self.btn.setLayoutDirection(Qt.RightToLeft)
         self.btn.setStyleSheet("text-align: right;")
-        content.setVisible(opened)
+        opened = getattr(panel, "opened", set())
+        content.setVisible(self.key in opened)
         self.setLayout(vbox(self.btn, content, spacing=8))
 
     def _toggle(self):
-        self.content.setVisible(not self.content.isVisible())
+        on = not self.content.isVisible()
+        self.content.setVisible(on)
+        opened = getattr(self.panel, "opened", None)
+        if opened is not None:
+            (opened.add if on else opened.discard)(self.key)
         self.panel.refit()
 
 
@@ -62,6 +67,7 @@ class EditorPanel(FloatingPanel):
         super().__init__(app.root, "", width=430)
         self.app = app
         self.mode, self.action = "hw", None
+        self.opened = set()          # розгорнуті «Готові…» між перебудовами
         self.closed.connect(app.editor_closed)
 
     def open_for(self, mode, action):
@@ -76,6 +82,7 @@ class EditorPanel(FloatingPanel):
         clear_layout(self.foot_l)
         self.foot.show()
         name = pad.ACTION_NAMES[self.action]
+        self._first = True
         if self.mode == "hw":
             self.set_title(name, "Прошивка · запис у пам’ять пада")
             self._build_hw()
@@ -85,6 +92,18 @@ class EditorPanel(FloatingPanel):
             self._build_bg()
         self.refit()
         QTimer.singleShot(50, lambda: bar.setValue(pos))  # після розкладки
+
+    def _section(self, title, right=None):
+        """Однаковий заголовок розділу в обох режимах."""
+        if not self._first:
+            self.body_l.addWidget(hline())
+        self._first = False
+        self.body_l.addLayout(hbox(label(title, "caps"), None, right))
+
+    def _footer(self, clear_text, clear, ok_text, ok, ok_icon=None):
+        self.foot_l.addWidget(button(clear_text, "danger", clear))
+        self.foot_l.addStretch(1)
+        self.foot_l.addWidget(button(ok_text, "accent", ok, ok_icon))
 
     # ------------------------------------------------------ прошивка --
     def _b(self):
@@ -99,19 +118,18 @@ class EditorPanel(FloatingPanel):
     def _build_hw(self):
         b = self._b()
         add = self.body_l.addWidget
+        self._section("ТИП ДІЇ")
         seg = Segmented([("keys", "Клавіші"), ("media", "Медіа"),
                          ("mouse", "Миша")], b.kind, stretch=True)
         seg.changed.connect(self._hw_kind)
         add(seg)
 
         if b.kind == "keys":
+            self.lbl_count = label("", "muted")
+            self._section("ДІЯ — МАКРОС", self.lbl_count)
             cap = KeyCapture()
             cap.captured.connect(lambda m, k: self._add_step((m, k)))
-            add(label("Захоплення комбінації", "muted"))
             add(cap)
-            self.lbl_count = label("", "muted")
-            self.body_l.addLayout(hbox(label("Кроки макросу", "muted"), None,
-                                       self.lbl_count))
             self.steps_w = QWidget()
             self.steps_l = FlowLayout(self.steps_w, 6)
             add(self.steps_w)
@@ -123,7 +141,7 @@ class EditorPanel(FloatingPanel):
             presets = flow([button(f"{n}  ·  {c}", "chip",
                                    lambda c=c: self._add_step(parse_step(c)))
                             for n, c in HW_PRESETS])
-            add(Collapsible("Готові комбінації", presets, self))
+            add(Collapsible("Готові дії", presets, self, "hw"))
 
             self._man_mods = 0
             mods = [chip(n) for _bit, n in MOD_NAMES]
@@ -137,8 +155,10 @@ class EditorPanel(FloatingPanel):
             add(Collapsible("Клавіші, які не захоплюються", special, self))
 
         elif b.kind == "media":
+            self._section("ДІЯ")
             add(self._tiles(pad.MEDIA, b.media_id, self._set_media))
         else:
+            self._section("ДІЯ")
             add(self._tiles(pad.MOUSE, b.mouse_id, self._set_mouse))
             mods = []
             for bit, n in MOD_NAMES:
@@ -148,13 +168,10 @@ class EditorPanel(FloatingPanel):
             self.body_l.addLayout(hbox(label("Утримувати:", "muted"), *mods,
                                        None))
 
-        self.foot_l.addWidget(button("Очистити на пристрої", "danger",
-                                     lambda: self.app.clear_one(self.action)))
-        self.foot_l.addStretch(1)
-        self.foot_l.addWidget(button(
-            "Записати цю дію", "accent",
-            lambda: self.app.write_one(self.action),
-            icon("download", "#ffffff")))
+        self._footer("Очистити на пристрої",
+                     lambda: self.app.clear_one(self.action),
+                     "Записати цю дію", lambda: self.app.write_one(self.action),
+                     icon("download", "#ffffff"))
 
     def _tiles(self, table, current, setter):
         w = QWidget()
@@ -234,18 +251,18 @@ class EditorPanel(FloatingPanel):
     def _build_bg(self):
         cfg, a, e = self.app.cfg, self.action, self._entry()
         add = self.body_l.addWidget
+        self._section("ТИП ДІЇ")
         seg = Segmented(store.BG_KINDS, e.get("kind", "none"), stretch=True)
         seg.changed.connect(lambda k: self._save_entry(
             {**self._entry(), "kind": k, "value": ""}, rebuild=True))
         add(seg)
         kind = e.get("kind", "none")
+        self._section("ДІЯ")
         self._value_editor(kind, e.get("value", ""),
                            lambda v: self._save_entry({**self._entry(),
                                                        "value": v}),
-                           self._preset)
+                           self._preset, "bg")
 
-        add(hline())
-        add(label("Вільний код, який надсилає ця кнопка", "muted"))
         grid_w = QWidget()
         grid = QGridLayout(grid_w)
         grid.setContentsMargins(0, 0, 0, 0)
@@ -259,16 +276,20 @@ class EditorPanel(FloatingPanel):
                              "коди обміняються")
                 c.setStyleSheet(f"color: {C['faint']};")
             grid.addWidget(c, i // 6, i % 6)
-        add(grid_w)
-
         add(hline())
+        add(Collapsible(f"Вільний код, який надсилає кнопка:  "
+                        f"{cfg.codes.get(a, '—').upper()}", grid_w, self,
+                        "code"))
+
+        self._section("ПОДВІЙНЕ НАТИСКАННЯ")
         if a == cfg.switch_action:
             add(label("Подвійне натискання цієї кнопки перемикає профілі. "
                       "Змінити перемикач — у «Керувати профілями».", "warn",
                       wrap=True))
         else:
             dbl = e.get("double")
-            row = SwitchRow("Окрема дія на подвійне натискання", "",
+            row = SwitchRow("Окрема дія на подвійне натискання",
+                            f"Два натискання протягом {cfg.double_ms} мс",
                             bool(dbl), self._toggle_double)
             add(row)
             if not cfg.double_press:
@@ -288,7 +309,7 @@ class EditorPanel(FloatingPanel):
                 add(dseg)
                 self._value_editor(dbl.get("kind", "hotkey"),
                                    dbl.get("value", ""), self._set_double,
-                                   self._preset_double)
+                                   self._preset_double, "dbl")
 
         lang, latin = system.keyboard_layout()
         if not latin:
@@ -297,11 +318,10 @@ class EditorPanel(FloatingPanel):
                       "інакше — перевірте або перемкніть мову на англійську.",
                       "warn", wrap=True))
 
-        self.foot_l.addWidget(label("Зберігається автоматично", "muted"))
-        self.foot_l.addStretch(1)
-        self.foot_l.addWidget(button("Готово", "accent", self.close_panel))
+        self._footer("Очистити дію", self._clear_bg, "Готово",
+                     self.close_panel)
 
-    def _value_editor(self, kind, value, save, pick):
+    def _value_editor(self, kind, value, save, pick, key):
         """Поле значення дії + готові дії; save(v) — зберегти, pick(v) —
         вибрати готову дію (з перебудовою вікна)."""
         add = self.body_l.addWidget
@@ -345,8 +365,12 @@ class EditorPanel(FloatingPanel):
         presets = (HOTKEY_PRESETS if kind == "hotkey" else
                    OPEN_PRESETS if kind == "open" else [])
         if presets:
-            add(flow([button(n, "chip", lambda v=v: pick(v), tip=v)
-                      for n, v in presets]))
+            add(Collapsible("Готові дії", flow(
+                [button(n, "chip", lambda v=v: pick(v), tip=v)
+                 for n, v in presets]), self, key))
+
+    def _clear_bg(self):
+        self._save_entry({"kind": "none", "value": ""}, rebuild=True)
 
     def _preset(self, v):
         self._save_entry({**self._entry(), "value": v}, rebuild=True)
